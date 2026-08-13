@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PE Trivia Game | UNICEBA · Sesión 4</title>
+<style>
+:root {
+  --uniceba-blue: #003366;
+  --uniceba-blue-light: #004d99;
+  --uniceba-gold: #c8a951;
+  --uniceba-accent: #1a5276;
+  --white: #ffffff;
+  --light-bg: #f0f3f7;
+  --card-bg: #ffffff;
+  --text: #1a1a2e;
+  --text-light: #555;
+  --correct: #27ae60;
+  --incorrect: #e74c3c;
+  --board-cell: #e8ecf1;
+  --board-cell-alt: #dde4ed;
+  --player-color: #003366;
+  --finish-color: #c8a951;
+  --special-bg: #fdebd0;
+  --special-text: #a04000;
+  --special-border: #f0b27a;
+  --dice-bg: #ffffff;
+  --dice-dot: #003366;
+  --shadow: 0 4px 20px rgba(0,0,0,0.08);
+  --radius: 12px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: Calibri, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: linear-gradient(135deg, #e8edf3 0%, #dce3ed 30%, #eef1f6 60%, #e3e8f0 100%);
+  min-height: 100vh;
+  color: var(--text);
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; right: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(0,51,102,0.04) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+body::after {
+  content: '';
+  position: fixed;
+  bottom: -150px; left: -150px;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(200,169,81,0.05) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.header {
+  background: var(--uniceba-blue);
+  color: var(--white);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  position: relative;
+  z-index: 10;
+}
+.header-left { display: flex; align-items: center; gap: 14px; }
+.header-logo {
+  width: 44px; height: 44px;
+  background: var(--white);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 18px; color: var(--uniceba-blue);
+  letter-spacing: -1px;
+}
+.header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+.header span { font-size: 12px; opacity: 0.8; font-weight: 300; }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.music-btn {
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.25);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: inherit;
+  transition: all 0.25s;
+  display: flex; align-items: center; gap: 6px;
+}
+.music-btn:hover { background: rgba(255,255,255,0.25); }
+.music-btn.muted { background: rgba(255,255,255,0.08); opacity: 0.7; }
+
+.main-container {
+  max-width: 1200px; margin: 0 auto; padding: 20px 20px 30px;
+  position: relative; z-index: 1;
+}
+
+.game-layout {
+  display: flex; gap: 24px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.board-section { flex: 1; min-width: 380px; max-width: 600px; }
+.info-section { flex: 0 0 300px; }
+
+.board-panel {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  border: 1px solid rgba(0,0,0,0.06);
+}
+.board-title {
+  font-size: 14px; color: var(--text-light); text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 14px; text-align: center;
+  font-weight: 600;
+}
+
+.board-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 6px;
+  aspect-ratio: 6/5;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.cell {
+  background: var(--board-cell);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 2px;
+  font-weight: 700; font-size: 15px; color: #7a8ba0;
+  position: relative;
+  transition: all 0.3s;
+  border: 2px solid transparent;
+  min-height: 50px;
+}
+.cell:nth-child(odd) { background: var(--board-cell-alt); }
+.cell.start { background: #d4edda; color: #155724; border-color: #28a745; }
+.cell.finish { background: #fff3cd; color: #856404; border-color: #ffc107; }
+.cell.special { background: var(--special-bg); color: var(--special-text); border-color: var(--special-border); }
+.cell .special-icon { font-size: 13px; line-height: 1; }
+.cell.player {
+  background: var(--uniceba-blue) !important;
+  color: white !important;
+  border-color: var(--uniceba-blue) !important;
+  box-shadow: 0 0 0 4px rgba(0,51,102,0.2), 0 4px 12px rgba(0,51,102,0.3);
+  transform: scale(1.05);
+  z-index: 2;
+  animation: playerPulse 2s ease-in-out infinite;
+}
+.cell.player.finish {
+  background: var(--uniceba-gold) !important;
+  border-color: var(--uniceba-gold) !important;
+  color: var(--uniceba-blue) !important;
+  box-shadow: 0 0 0 4px rgba(200,169,81,0.3), 0 4px 12px rgba(200,169,81,0.4);
+}
+@keyframes playerPulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(0,51,102,0.2), 0 4px 12px rgba(0,51,102,0.3); }
+  50% { box-shadow: 0 0 0 8px rgba(0,51,102,0.1), 0 4px 18px rgba(0,51,102,0.35); }
+}
+.cell .cell-num { font-size: 13px; font-weight: 700; color: inherit; }
+
+.info-panel {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  border: 1px solid rgba(0,0,0,0.06);
+  display: flex;
+  flex-direction: column; gap: 18px;
+  position: sticky; top: 20px;
+}
+.info-title {
+  font-size: 13px; color: var(--text-light); text-transform: uppercase;
+  letter-spacing: 1px; font-weight: 600; text-align: center;
+}
+
+.dice-container { text-align: center; }
+.dice {
+  width: 80px; height: 80px;
+  background: var(--dice-bg);
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 10px;
+  margin: 0 auto 12px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+  transition: transform 0.1s;
+  border: 2px solid #e0e5ea;
+}
+.dice.rolling { animation: diceShake 0.6s ease-in-out; }
+@keyframes diceShake {
+  0% { transform: rotate(0deg) scale(1); }
+  15% { transform: rotate(15deg) scale(1.1); }
+  30% { transform: rotate(-10deg) scale(1.05); }
+  45% { transform: rotate(12deg) scale(1.08); }
+  60% { transform: rotate(-8deg) scale(1.03); }
+  75% { transform: rotate(5deg) scale(1.05); }
+  90% { transform: rotate(-2deg) scale(1.01); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+.dot { display: flex; align-items: center; justify-content: center; }
+.dot::after {
+  content: '';
+  width: 16px; height: 16px;
+  background: var(--dice-dot);
+  border-radius: 50%;
+  display: none;
+}
+.dot.visible::after { display: block; }
+
+.btn {
+  padding: 14px 32px;
+  border: none; border-radius: 30px;
+  font-size: 16px; font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.25s;
+  letter-spacing: 0.3px;
+}
+.btn-primary {
+  background: var(--uniceba-blue);
+  color: white;
+  width: 100%;
+}
+.btn-primary:hover { background: var(--uniceba-blue-light); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,51,102,0.25); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { background: #b0bec5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.stat-row {
+  display: flex; justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--light-bg);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.stat-label { color: var(--text-light); font-weight: 500; }
+.stat-value { font-weight: 700; color: var(--uniceba-blue); font-size: 18px; }
+.stat-value.turns { color: #e67e22; }
+
+.expected-grade {
+  text-align: center;
+  padding: 10px;
+  background: #fef9e7;
+  border-radius: 8px;
+  border: 1px solid #f9e79f;
+}
+.expected-grade .label { font-size: 11px; color: #7d6608; text-transform: uppercase; letter-spacing: 0.5px; }
+.expected-grade .grade { font-size: 26px; font-weight: 900; color: #b7950b; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 30px;
+  max-width: 560px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  animation: slideUp 0.3s ease;
+}
+@keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal-header { text-align: center; margin-bottom: 16px; }
+.modal-header .dice-result { font-size: 48px; margin-bottom: 8px; }
+.modal-question {
+  font-size: 17px; font-weight: 600;
+  color: var(--uniceba-blue);
+  text-align: center;
+  margin-bottom: 20px;
+  line-height: 1.4;
+}
+.modal-options { display: flex; flex-direction: column; gap: 10px; }
+.option-btn {
+  padding: 14px 20px;
+  border: 2px solid #e0e5ea;
+  border-radius: 10px;
+  background: var(--white);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+  text-align: left;
+  transition: all 0.2s;
+  color: var(--text);
+}
+.option-btn:hover { border-color: var(--uniceba-blue); background: #f0f4f8; }
+.option-btn.correct { border-color: var(--correct) !important; background: #d5f5e3 !important; color: #155724 !important; }
+.option-btn.incorrect { border-color: var(--incorrect) !important; background: #fadbd8 !important; color: #721c24 !important; }
+.option-btn.hidden-option { display: none; }
+.option-btn:disabled { cursor: not-allowed; pointer-events: none; }
+
+.lifelines { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; justify-content: center; }
+.lifeline-btn {
+  padding: 8px 14px; border-radius: 8px;
+  border: 1px solid #e3d9a6; background: #fef9e7;
+  cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600;
+  color: #7d6608; transition: all 0.2s;
+}
+.lifeline-btn:hover:not(:disabled) { background: #f9e79f; }
+.lifeline-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.timer-bar { height: 8px; background: #e0e5ea; border-radius: 6px; overflow: hidden; margin-top: 14px; }
+.timer-fill { height: 100%; width: 100%; background: var(--correct); border-radius: 6px; transition: width 1s linear; }
+.timer-fill.warn { background: #e67e22; }
+.timer-fill.danger { background: var(--incorrect); }
+.timer-label { text-align: center; font-size: 12px; color: var(--text-light); margin-top: 4px; }
+
+.modal-feedback {
+  text-align: center; margin-top: 14px;
+  font-weight: 700; font-size: 16px;
+  min-height: 24px;
+}
+.modal-feedback.correct { color: var(--correct); }
+.modal-feedback.incorrect { color: var(--incorrect); }
+
+/* Results */
+.results-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200;
+  animation: fadeIn 0.4s ease;
+}
+.results-card {
+  background: var(--white);
+  border-radius: 20px;
+  padding: 40px 32px;
+  max-width: 480px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  animation: slideUp 0.4s ease;
+}
+.results-card .trophy { font-size: 64px; margin-bottom: 10px; }
+.results-card h2 { color: var(--uniceba-blue); font-size: 26px; margin-bottom: 6px; }
+.results-card .final-grade { font-size: 72px; font-weight: 900; color: var(--uniceba-gold); margin: 16px 0; line-height: 1; }
+.results-card .grade-label { font-size: 14px; color: var(--text-light); }
+.results-stats { display: flex; gap: 16px; justify-content: center; margin: 20px 0; flex-wrap: wrap; }
+.results-stat { background: var(--light-bg); padding: 14px 20px; border-radius: 10px; text-align: center; min-width: 90px; }
+.results-stat .val { font-size: 24px; font-weight: 700; color: var(--uniceba-blue); }
+.results-stat .lbl { font-size: 11px; color: var(--text-light); text-transform: uppercase; }
+.btn-restart {
+  padding: 14px 36px; border: none; border-radius: 30px;
+  background: var(--uniceba-blue); color: white;
+  font-size: 16px; font-weight: 700; cursor: pointer;
+  font-family: inherit; transition: all 0.25s;
+}
+.btn-restart:hover { background: var(--uniceba-blue-light); transform: translateY(-1px); }
+
+/* Welcome screen */
+.welcome-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(5px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 300;
+  animation: fadeIn 0.4s ease;
+}
+.welcome-card {
+  background: var(--white);
+  border-radius: 20px;
+  padding: 36px 30px;
+  max-width: 540px;
+  width: 92%;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.welcome-card h2 { color: var(--uniceba-blue); font-size: 24px; margin-bottom: 4px; }
+.welcome-card .subtitle { color: var(--text-light); font-size: 14px; margin-bottom: 16px; }
+
+.mode-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-light); font-weight: 600; margin-bottom: 10px; }
+.mode-select { display: flex; gap: 12px; margin-bottom: 16px; }
+.mode-option {
+  flex: 1; border: 2px solid #e0e5ea; border-radius: 12px;
+  padding: 16px 12px; cursor: pointer; text-align: center;
+  transition: all 0.2s; background: #fff;
+}
+.mode-option:hover { border-color: var(--uniceba-blue); }
+.mode-option.selected { border-color: var(--uniceba-blue); background: #f0f4f8; box-shadow: 0 0 0 3px rgba(0,51,102,0.12); }
+.mode-icon { font-size: 30px; }
+.mode-name { font-weight: 700; color: var(--uniceba-blue); margin: 6px 0 4px; font-size: 16px; }
+.mode-desc { font-size: 12px; color: var(--text-light); line-height: 1.4; }
+
+.welcome-rules { text-align: left; margin: 16px 0 24px; }
+.welcome-rules li {
+  padding: 6px 0; font-size: 14px;
+  color: #444; list-style: '▸ ';
+  border-bottom: 1px solid #f0f0f0;
+}
+
+@media (max-width: 768px) {
+  .game-layout { flex-direction: column; }
+  .board-section { min-width: 100%; max-width: 100%; }
+  .info-section { flex: 1 1 100%; }
+  .info-panel { position: static; }
+  .board-grid { max-width: 100%; }
+  .cell { min-height: 38px; font-size: 12px; }
+  .header h1 { font-size: 16px; }
+}
+
+.footer {
+  text-align: center; padding: 10px 20px;
+  font-size: 11px; color: #999;
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="header-logo">UN</div>
+    <div>
+      <h1>PE Trivia Game</h1>
+      <span>Sesión 4 · Análisis del entorno (Fuerzas de Porter) y FODA</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="music-btn" id="musicToggle" onclick="toggleMusic()" title="Activar/Desactivar música">
+      🎵 Música
+    </button>
+  </div>
+</header>
+
+<div class="main-container">
+  <div class="game-layout">
+    <div class="board-section">
+      <div class="board-panel">
+        <div class="board-title">Tablero de Trivia · 30 Casillas</div>
+        <div class="board-grid" id="board"></div>
+      </div>
+    </div>
+    <div class="info-section">
+      <div class="info-panel">
+        <div class="info-title">Panel de Juego</div>
+        <div class="dice-container">
+          <div class="dice" id="dice">
+            <div class="dot" data-pos="tl"></div>
+            <div class="dot" data-pos="tc"></div>
+            <div class="dot" data-pos="tr"></div>
+            <div class="dot" data-pos="ml"></div>
+            <div class="dot" data-pos="mc"></div>
+            <div class="dot" data-pos="mr"></div>
+            <div class="dot" data-pos="bl"></div>
+            <div class="dot" data-pos="bc"></div>
+            <div class="dot" data-pos="br"></div>
+          </div>
+          <div style="font-size:13px;color:var(--text-light)" id="diceLabel">Tira el dado</div>
+        </div>
+        <button class="btn btn-primary" id="rollBtn" onclick="rollDice()">🎲 Tirar Dado</button>
+        <div class="stat-row">
+          <span class="stat-label">Turno</span>
+          <span class="stat-value turns" id="turnCount">0</span>
+        </div>
+        <div class="stat-row" id="timeRow" style="display:none">
+          <span class="stat-label">Tiempo</span>
+          <span class="stat-value" id="timeDisplay">0:00</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">Casilla actual</span>
+          <span class="stat-value" id="posDisplay">1 / 30</span>
+        </div>
+        <div class="expected-grade">
+          <div class="label" id="gradeLabel">Calificación esperada</div>
+          <div class="grade" id="expectedGrade">100</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">UNICEBA · Licenciatura en Negocios Internacionales · Planeación Estratégica · Sesión 4 · Ing. Rodolfo Ramírez</footer>
+
+<div class="welcome-overlay" id="welcome">
+  <div class="welcome-card">
+    <div style="font-size:48px;margin-bottom:8px">🎯</div>
+    <h2>PE Trivia Game</h2>
+    <div class="subtitle">Sesión 4 · Análisis del entorno (Fuerzas de Porter) y FODA</div>
+
+    <div class="mode-title">Elige la modalidad de calificación</div>
+    <div class="mode-select">
+      <div class="mode-option" data-mode="turns" onclick="selectMode('turns')">
+        <div class="mode-icon">🎲</div>
+        <div class="mode-name">Por turnos</div>
+        <div class="mode-desc">100 si llegas a la meta en 10 turnos o menos</div>
+      </div>
+      <div class="mode-option" data-mode="time" onclick="selectMode('time')">
+        <div class="mode-icon">⏱️</div>
+        <div class="mode-name">Por tiempo</div>
+        <div class="mode-desc">100 si llegas a la meta en 8 minutos o menos</div>
+      </div>
+    </div>
+
+    <ul class="welcome-rules">
+      <li>Avanza por las <b>30 casillas</b> respondiendo preguntas</li>
+      <li>Tira el dado: te asignará una <b>pregunta</b> de opción múltiple</li>
+      <li>Tienes <b>20 segundos</b> por pregunta para responder</li>
+      <li>Responde <b>correctamente</b> para avanzar el número de casillas del dado</li>
+      <li>Si fallas o se acaba el tiempo, <b>no avanzas</b></li>
+      <li>¡Cuidado con las <b>casillas especiales</b>! 🔙 retroceden, ⚡ avanzan extra y 💡 regalan comodines</li>
+      <li>Usa tus <b>comodines</b> (50:50, cambiar pregunta, +15s) una vez por partida</li>
+      <li>¡Las preguntas son <b>difíciles y capciosas</b>!</li>
+    </ul>
+    <button class="btn btn-primary" id="startBtn" style="font-size:18px;padding:16px 40px" onclick="startGame()" disabled>Comenzar Juego</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="questionModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="dice-result" id="modalDice">🎲</div>
+    </div>
+    <div class="modal-question" id="modalQtext"></div>
+    <div class="modal-options" id="modalOptions"></div>
+    <div class="lifelines">
+      <button class="lifeline-btn" id="lf50" onclick="useFifty()">✂️ 50:50</button>
+      <button class="lifeline-btn" id="lfSwap" onclick="useSwap()">🔄 Cambiar pregunta</button>
+      <button class="lifeline-btn" id="lfTime" onclick="useExtraTime()">⏱️ +15 s</button>
+    </div>
+    <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+    <div class="timer-label" id="timerLabel">20s</div>
+    <div class="modal-feedback" id="modalFeedback"></div>
+  </div>
+</div>
+
+<div class="results-overlay" id="results" style="display:none">
+  <div class="results-card">
+    <div class="trophy">🏆</div>
+    <h2>¡Llegaste a la meta!</h2>
+    <div class="final-grade" id="finalGrade">100</div>
+    <div class="grade-label">Calificación Final</div>
+    <div class="results-stats">
+      <div class="results-stat">
+        <div class="val" id="resThirdVal">0</div>
+        <div class="lbl" id="resThirdLbl">Turnos totales</div>
+      </div>
+      <div class="results-stat">
+        <div class="val" id="resCorrect">0</div>
+        <div class="lbl">Correctas</div>
+      </div>
+      <div class="results-stat">
+        <div class="val" id="resWrong">0</div>
+        <div class="lbl">Incorrectas</div>
+      </div>
+    </div>
+    <button class="btn-restart" onclick="restartGame()">Jugar de nuevo</button>
+  </div>
+</div>
+
+<script>
+const TOTAL_CELLS = 30;
+const DICE_SIDES = 6;
+const QUESTION_TIME = 20;
+
+const boardLayout = [
+  [ 1,  2,  3,  4,  5,  6],
+  [12, 11, 10,  9,  8,  7],
+  [13, 14, 15, 16, 17, 18],
+  [24, 23, 22, 21, 20, 19],
+  [25, 26, 27, 28, 29, 30],
+];
+
+const specialCells = {
+  5:  { type: 'back',    icon: '🔙', label: 'Retrocede 2' },
+  15: { type: 'back',    icon: '🔙', label: 'Retrocede 2' },
+  25: { type: 'back',    icon: '🔙', label: 'Retrocede 2' },
+  8:  { type: 'forward', icon: '⚡', label: 'Avanza +3' },
+  18: { type: 'forward', icon: '⚡', label: 'Avanza +3' },
+  28: { type: 'forward', icon: '⚡', label: 'Avanza +3' },
+  12: { type: 'fifty',   icon: '💡', label: 'Comodín 50:50' },
+  22: { type: 'fifty',   icon: '💡', label: 'Comodín 50:50' },
+};
+
+let gameMode = null; // 'turns' | 'time'
+let playerPos = 1;
+let turnCount = 0;
+let correctAnswers = 0;
+let wrongAnswers = 0;
+let currentDice = 1;
+let gameActive = false;
+let pendingAdvance = 0;
+let musicPlaying = false;
+let elapsedSeconds = 0;
+let stopwatchInterval = null;
+let lifelines = { fifty: 1, swap: 1, time: 1 };
+let currentQuestion = null;
+let timerInterval = null;
+let timeLeft = QUESTION_TIME;
+
+let audioCtx = null;
+let musicNodes = [];
+let musicInterval = null;
+let musicGain = null;
+
+const questions = [
+  { q:"¿Quién desarrolló el modelo de las Cinco Fuerzas y en qué año?", o:["Philip Kotler en 1985", "Michael E. Porter en 1979", "Henry Mintzberg en 1990", "Peter Drucker en 1970"], a:1 },
+  { q:"¿Qué evalúa fundamentalmente el modelo de las Cinco Fuerzas de Porter?", o:["La rentabilidad de una sola empresa", "La estructura competitiva de una industria y su atractivo en rentabilidad", "El precio de las acciones del sector", "La satisfacción de los empleados"], a:1 },
+  { q:"Según el modelo, la rentabilidad de una industria depende de...", o:["Únicamente de los rivales directos", "Solo de los proveedores", "De cinco fuerzas interconectadas", "Exclusivamente del gobierno"], a:2 },
+  { q:"La 'competencia horizontal' en el modelo de Porter está formada por...", o:["Proveedores y compradores", "Nuevos entrantes, sustitutos y rivalidad existente", "Solo la rivalidad entre competidores", "El gobierno y los sindicatos"], a:1 },
+  { q:"La 'competencia vertical' está formada por...", o:["Poder de proveedores y poder de compradores", "Nuevos entrantes y sustitutos", "Rivalidad y sustitutos", "Solo los compradores"], a:0 },
+  { q:"A mayor intensidad conjunta de las cinco fuerzas...", o:["Mayor rentabilidad potencial", "La rentabilidad no cambia", "Menor rentabilidad potencial", "Desaparecen los competidores"], a:2 },
+  { q:"El poder de negociación de los compradores es la capacidad de...", o:["Fijar precios altos sin consecuencias", "Presionar precios a la baja o exigir mayor calidad", "Controlar las patentes del sector", "Eliminar a los proveedores"], a:1 },
+  { q:"¿Qué factor INCREMENTA el poder de negociación de los compradores?", o:["Productos altamente diferenciados", "Concentración de compradores (pocos compran mucho)", "Altos costos de cambio de proveedor", "Muchos compradores pequeños"], a:1 },
+  { q:"Ejemplo de alto poder de compradores en México es...", o:["Las armadoras automotrices sobre proveedores de autopartes", "Los tianguis sobre las grandes cadenas", "Los proveedores de autopartes sobre las armadoras", "El consumidor de café de especialidad"], a:0 },
+  { q:"El poder de negociación de los proveedores es la capacidad de...", o:["Reducir los precios siempre", "Imponer condiciones: subir precios o reducir calidad", "Aumentar la competencia", "Cambiar de cliente fácilmente"], a:1 },
+  { q:"¿Qué factor INCREMENTA el poder de los proveedores?", o:["Existencia de muchos sustitutos", "Insumo único o indispensable sin sustitutos", "El cliente es muy importante para el proveedor", "Bajos costos de cambio de proveedor"], a:1 },
+  { q:"Ejemplo de alto poder de proveedores mencionado en la sesión es...", o:["Los supermercados sobre los productores", "Huawei y Ericsson en telecomunicaciones", "Las armadoras sobre las autopartes", "La banca sobre las fintech"], a:1 },
+  { q:"La amenaza de nuevos competidores entrantes depende principalmente de...", o:["Las barreras de salida", "Las barreras de entrada", "El poder de los proveedores", "La antigüedad del sector"], a:1 },
+  { q:"¿Cuál de las siguientes ES una barrera de entrada según Porter?", o:["Altas barreras de salida", "Economías de escala", "Bajo requisito de capital", "Acceso libre a canales de distribución"], a:1 },
+  { q:"¿Cuál de las siguientes NO es una barrera de entrada?", o:["Requisitos de capital", "Diferenciación del producto", "Altas barreras de salida", "Política gubernamental"], a:2 },
+  { q:"Ejemplo de industria mexicana con altas barreras de entrada es...", o:["Los puestos de comida callejera", "La industria cervecera", "Los servicios de manicura", "Las tiendas de abarrotes"], a:1 },
+  { q:"Los productos sustitutos son...", o:["Productos idénticos de la misma industria", "Productos de otra industria que satisfacen la misma necesidad", "Solo productos más caros", "Productos del mismo competidor"], a:1 },
+  { q:"Los productos sustitutos limitan la rentabilidad porque...", o:["Reducen la demanda total", "Establecen un techo a los precios", "Eliminan a los proveedores", "Aumentan las barreras de entrada"], a:1 },
+  { q:"Ejemplo de sustitutos en México es...", o:["La cerveza frente al vino importado", "Las fintech (Mercado Pago, Clip) frente a la banca tradicional", "Los autos frente a las motos", "El café frente al té"], a:1 },
+  { q:"La rivalidad entre competidores existentes es...", o:["La fuerza menos relevante", "La fuerza central del modelo", "Una fuerza externa al modelo", "Lo mismo que el poder de compradores"], a:1 },
+  { q:"¿Qué factor INTENSIFICA la rivalidad entre competidores?", o:["Crecimiento acelerado de la industria", "Crecimiento lento de la industria", "Alta diferenciación entre productos", "Bajas barreras de salida"], a:1 },
+  { q:"Ejemplo de rivalidad intensa en México es...", o:["Las aerolíneas de bajo costo (Volaris vs. Viva Aerobus)", "Las cerveceras artesanales vs. industriales", "Los bancos vs. las fintech", "Las armadoras vs. los proveedores"], a:0 },
+  { q:"¿Cuál es el PRIMER paso de la metodología de aplicación de Porter?", o:["Evaluar la intensidad de cada fuerza", "Definir claramente la industria y sus fronteras", "Formular implicaciones estratégicas", "Identificar tendencias"], a:1 },
+  { q:"¿Cuál es el ÚLTIMO paso de la metodología de Porter?", o:["Identificar actores clave", "Evaluar la intensidad de cada fuerza", "Determinar el atractivo general", "Formular implicaciones estratégicas"], a:3 },
+  { q:"¿Cuál es una LIMITACIÓN del modelo de Porter?", o:["Visión estática que no captura el cambio acelerado", "Considera al gobierno como fuerza central", "Incluye productos complementarios", "Captura perfectamente la economía digital"], a:0 },
+  { q:"Según las críticas, el modelo de Porter NO considera...", o:["A los proveedores", "Al gobierno como fuerza separada", "A los compradores", "A los competidores"], a:1 },
+  { q:"La 'sexta fuerza' propuesta como complemento al modelo es...", o:["El gobierno", "Los productos complementarios", "Los sindicatos", "El medio ambiente"], a:1 },
+  { q:"El acrónimo FODA significa...", o:["Fortalezas, Oportunidades, Debilidades y Amenazas", "Fuerzas, Objetivos, Datos y Análisis", "Fortalezas, Objetivos, Debilidades y Acciones", "Finanzas, Operación, Distribución y Administración"], a:0 },
+  { q:"El FODA también se conoce como...", o:["PESTEL o MPC", "DAFO o SWOT", "CAME o EFE", "EFI o EFE"], a:1 },
+  { q:"En esta sesión, el FODA se aplica a nivel de...", o:["Empresa individual", "Industria", "Persona", "País solamente"], a:1 },
+  { q:"La matriz FODA se representa como...", o:["Una lista de 10 puntos", "Una matriz 2x2 (interno/externo, positivo/negativo)", "Un gráfico de barras", "Una línea de tiempo"], a:1 },
+  { q:"Las Fortalezas son factores...", o:["Internos y positivos", "Internos y negativos", "Externos y positivos", "Externos y negativos"], a:0 },
+  { q:"Las Amenazas son factores...", o:["Internos y positivos", "Internos y negativos", "Externos y positivos", "Externos y negativos"], a:3 },
+  { q:"¿Cuál es un ejemplo de FORTALEZA de una industria?", o:["Tecnología obsoleta", "Talento calificado", "Dependencia de importaciones", "Competidores globales"], a:1 },
+  { q:"¿Cuál es un ejemplo de DEBILIDAD de una industria?", o:["Talento calificado", "Infraestructura desarrollada", "Baja productividad", "Nuevos tratados comerciales"], a:2 },
+  { q:"¿Cuál es un ejemplo de OPORTUNIDAD del entorno?", o:["Nuevos tratados comerciales", "Competidores globales", "Tecnología obsoleta", "Cambios regulatorios adversos"], a:0 },
+  { q:"¿Cuál es un ejemplo de AMENAZA del entorno?", o:["Tendencias de consumo favorables", "Sustitución tecnológica", "Incentivos fiscales", "Acceso a financiamiento"], a:1 },
+  { q:"El análisis CAME significa...", o:["Comparar, Analizar, Medir, Evaluar", "Corregir, Afrontar, Mantener, Explotar", "Coordinar, Actuar, Medir, Ejecutar", "Clasificar, Ajustar, Medir, Evaluar"], a:1 },
+  { q:"La estrategia FO (Fortalezas + Oportunidades) es de tipo...", o:["Defensiva", "De reorientación", "Ofensiva", "De supervivencia"], a:2 },
+  { q:"La estrategia FA (Fortalezas + Amenazas) es de tipo...", o:["Ofensiva", "Defensiva", "De reorientación", "De supervivencia"], a:1 },
+  { q:"La estrategia DO (Debilidades + Oportunidades) es de tipo...", o:["Ofensiva", "Defensiva", "Reorientación", "Supervivencia"], a:2 },
+  { q:"La estrategia DA (Debilidades + Amenazas) es de tipo...", o:["Ofensiva", "Defensiva", "Reorientación", "Supervivencia"], a:3 },
+  { q:"Sin el análisis CAME, el FODA...", o:["Se vuelve más preciso", "Se queda en ejercicio descriptivo sin impacto estratégico", "Genera estrategias automáticamente", "Sustituye a Porter"], a:1 },
+  { q:"En la integración, ¿qué aporta Porter al FODA?", o:["El componente interno completo", "Alimenta las amenazas y oportunidades del componente externo", "Las fortalezas y debilidades", "El análisis PESTEL completo"], a:1 },
+  { q:"La secuencia recomendada de integración es...", o:["FODA → Porter → CAME → PESTEL", "Porter → FODA → PESTEL → CAME", "PESTEL → CAME → Porter → FODA", "CAME → Porter → PESTEL → FODA"], a:1 },
+  { q:"En el caso automotriz mexicano, la rivalidad entre competidores es...", o:["Baja", "Media", "Alta (más de 10 armadoras)", "Inexistente"], a:2 },
+  { q:"En el caso automotriz, el poder de los compradores es...", o:["Alto (40+ marcas para el consumidor)", "Medio", "Bajo", "Nulo"], a:0 },
+  { q:"En el caso automotriz, la amenaza de sustitutos es...", o:["Inexistente", "Estable", "Decreciente", "Creciente (movilidad como servicio, EVs)"], a:3 },
+  { q:"¿Cuál es una DEBILIDAD del sector automotriz mexicano según el FODA?", o:["Ubicación geográfica estratégica", "El T-MEC", "Baja integración de contenido nacional y rezago en EVs", "La mano de obra calificada"], a:2 },
+  { q:"En negocios internacionales, el análisis del entorno debe realizarse...", o:["Una sola vez, globalmente", "Para cada país o región donde se opera", "Solo en el país de origen", "Únicamente para competidores locales"], a:1 },
+  { q:"El acrónimo PESTEL incluye factores...", o:["Políticos, Económicos, Sociales, Tecnológicos, Ecológicos y Legales", "Productivos, Estratégicos, Sectoriales, Técnicos, Económicos y Logísticos", "Políticos, Empresariales, Sociales, Técnicos, Ecológicos y Locales", "Ninguna de las anteriores"], a:0 },
+  { q:"La Matriz EFE pondera y califica...", o:["Las fortalezas y debilidades", "Las oportunidades y amenazas", "Solo los competidores", "Los productos sustitutos"], a:1 },
+  { q:"Según las tendencias 2025-2026, ¿qué se usa para el monitoreo competitivo en tiempo real?", o:["Encuestas anuales", "IA y big data", "Reuniones trimestrales", "Reportes impresos"], a:1 },
+  { q:"Según las tendencias, ¿qué factor se posiciona como nueva fuerza competitiva?", o:["El precio bajo a toda costa", "La sostenibilidad y criterios ESG", "La publicidad tradicional", "El tamaño de la empresa"], a:1 },
+  { q:"La cita 'relacionar a la empresa con su medio ambiente' es de...", o:["Peter Drucker", "Michael Porter", "Henry Mintzberg", "Philip Kotler"], a:1 },
+];
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+let questionPool = shuffleArray([...questions]);
+let poolIndex = 0;
+
+function getQuestion() {
+  if (poolIndex >= questionPool.length) {
+    questionPool = shuffleArray([...questions]);
+    poolIndex = 0;
+  }
+  return questionPool[poolIndex++];
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return m + ':' + String(sec).padStart(2, '0');
+}
+
+function calcGradeTurns(turns) {
+  if (turns <= 10) return 100;
+  const extra = turns - 10;
+  const penalty = Math.ceil(extra / 3) * 5;
+  return Math.max(25, 100 - penalty);
+}
+
+function calcGradeTime(seconds) {
+  if (seconds <= 480) return 100;
+  const extra = seconds - 480;
+  const penalty = Math.ceil(extra / 30) * 5;
+  return Math.max(25, 100 - penalty);
+}
+
+function currentGrade() {
+  return gameMode === 'time' ? calcGradeTime(elapsedSeconds) : calcGradeTurns(turnCount);
+}
+
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 6; col++) {
+      const num = boardLayout[row][col];
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.id = 'cell-' + num;
+      const sp = specialCells[num];
+      if (sp) {
+        cell.classList.add('special');
+        cell.title = sp.label;
+        cell.innerHTML = '<span class="special-icon">' + sp.icon + '</span><span class="cell-num">' + num + '</span>';
+      } else {
+        cell.innerHTML = '<span class="cell-num">' + num + '</span>';
+      }
+      if (num === 1) cell.classList.add('start');
+      if (num === 30) cell.classList.add('finish');
+      board.appendChild(cell);
+    }
+  }
+  updateBoard();
+}
+
+function updateBoard() {
+  document.querySelectorAll('.cell').forEach(c => c.classList.remove('player'));
+  const cell = document.getElementById('cell-' + playerPos);
+  if (cell) cell.classList.add('player');
+  document.getElementById('posDisplay').textContent = playerPos + ' / 30';
+  updateExpectedGrade();
+}
+
+function updateExpectedGrade() {
+  document.getElementById('expectedGrade').textContent = currentGrade();
+}
+
+function setDiceFace(n) {
+  const dice = document.getElementById('dice');
+  dice.querySelectorAll('.dot').forEach(d => d.classList.remove('visible'));
+  const patterns = {
+    1: ['mc'],
+    2: ['tr', 'bl'],
+    3: ['tr', 'mc', 'bl'],
+    4: ['tl', 'tr', 'bl', 'br'],
+    5: ['tl', 'tr', 'mc', 'bl', 'br'],
+    6: ['tl', 'tr', 'ml', 'mr', 'bl', 'br'],
+  };
+  const dots = patterns[n] || [];
+  dots.forEach(pos => {
+    const el = dice.querySelector(`[data-pos="${pos}"]`);
+    if (el) el.classList.add('visible');
+  });
+  document.getElementById('diceLabel').textContent = 'Sacaste ' + n;
+}
+
+function rollDice() {
+  if (!gameActive) return;
+  const btn = document.getElementById('rollBtn');
+  btn.disabled = true;
+  const dice = document.getElementById('dice');
+  dice.classList.add('rolling');
+
+  const result = Math.floor(Math.random() * DICE_SIDES) + 1;
+  currentDice = result;
+  pendingAdvance = result;
+
+  setTimeout(() => {
+    dice.classList.remove('rolling');
+    setDiceFace(result);
+    turnCount++;
+    document.getElementById('turnCount').textContent = turnCount;
+    updateExpectedGrade();
+    showQuestion(result);
+  }, 650);
+}
+
+function showQuestion(diceVal) {
+  const q = getQuestion();
+  currentQuestion = q;
+  const overlay = document.getElementById('questionModal');
+  overlay.style.display = 'flex';
+  document.getElementById('modalDice').textContent = '🎲 ' + diceVal;
+  document.getElementById('modalQtext').textContent = q.q;
+  document.getElementById('modalFeedback').textContent = '';
+  document.getElementById('modalFeedback').className = 'modal-feedback';
+
+  const container = document.getElementById('modalOptions');
+  container.innerHTML = '';
+  q.o.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = (i + 1) + '. ' + opt;
+    btn.onclick = () => answerQuestion(i, q.a, q);
+    container.appendChild(btn);
+  });
+
+  updateLifelinesUI();
+  startQuestionTimer();
+}
+
+function startQuestionTimer() {
+  stopQuestionTimer();
+  timeLeft = QUESTION_TIME;
+  updateTimerUI();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerUI();
+    if (timeLeft <= 0) {
+      stopQuestionTimer();
+      answerQuestion(-1, currentQuestion.a, currentQuestion);
+    }
+  }, 1000);
+}
+
+function stopQuestionTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function updateTimerUI() {
+  const fill = document.getElementById('timerFill');
+  const label = document.getElementById('timerLabel');
+  const pct = Math.max(0, (timeLeft / QUESTION_TIME) * 100);
+  fill.style.width = pct + '%';
+  fill.className = 'timer-fill';
+  if (timeLeft <= 2) fill.classList.add('danger');
+  else if (timeLeft <= 5) fill.classList.add('warn');
+  label.textContent = timeLeft + 's';
+}
+
+function updateLifelinesUI() {
+  setLifeline('lf50', '✂️ 50:50', lifelines.fifty);
+  setLifeline('lfSwap', '🔄 Cambiar pregunta', lifelines.swap);
+  setLifeline('lfTime', '⏱️ +15 s', lifelines.time);
+}
+
+function setLifeline(id, label, count) {
+  const b = document.getElementById(id);
+  b.textContent = label + (count > 0 ? ' (' + count + ')' : '');
+  b.disabled = count <= 0;
+}
+
+function useFifty() {
+  if (lifelines.fifty <= 0 || !currentQuestion) return;
+  lifelines.fifty--;
+  const correct = currentQuestion.a;
+  const options = document.querySelectorAll('.option-btn');
+  const wrongIdx = [];
+  options.forEach((b, i) => { if (i !== correct && !b.classList.contains('hidden-option')) wrongIdx.push(i); });
+  shuffleArray(wrongIdx);
+  const toHide = wrongIdx.slice(0, 2);
+  toHide.forEach(i => { options[i].classList.add('hidden-option'); options[i].disabled = true; });
+  playSound('special');
+  updateLifelinesUI();
+}
+
+function useSwap() {
+  if (lifelines.swap <= 0 || !currentQuestion) return;
+  lifelines.swap--;
+  playSound('special');
+  updateLifelinesUI();
+  showQuestion(currentDice);
+}
+
+function useExtraTime() {
+  if (lifelines.time <= 0 || !currentQuestion) return;
+  lifelines.time--;
+  timeLeft += 15;
+  updateTimerUI();
+  playSound('special');
+  updateLifelinesUI();
+}
+
+function answerQuestion(selected, correct, questionObj) {
+  stopQuestionTimer();
+  const feedback = document.getElementById('modalFeedback');
+  const buttons = document.querySelectorAll('.option-btn');
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === correct) btn.classList.add('correct');
+    if (i === selected && i !== correct) btn.classList.add('incorrect');
+  });
+
+  let message = '';
+  if (selected === correct) {
+    correctAnswers++;
+    playerPos = Math.min(TOTAL_CELLS, playerPos + pendingAdvance);
+    feedback.className = 'modal-feedback correct';
+    message = '¡Correcto! Avanzas ' + pendingAdvance + ' casilla' + (pendingAdvance !== 1 ? 's' : '');
+    const sp = specialCells[playerPos];
+    if (sp) {
+      message += applySpecialCell(sp);
+      playSound('special');
+    } else {
+      playSound('correct');
+    }
+  } else {
+    wrongAnswers++;
+    feedback.className = 'modal-feedback incorrect';
+    message = selected === -1 ? '⏰ ¡Tiempo agotado! No avanzas.' : 'Incorrecto. No avanzas.';
+    playSound('wrong');
+  }
+  feedback.textContent = message;
+
+  document.querySelectorAll('.lifeline-btn').forEach(b => b.disabled = true);
+
+  setTimeout(() => {
+    document.getElementById('questionModal').style.display = 'none';
+    updateBoard();
+    if (playerPos >= TOTAL_CELLS) {
+      endGame();
+    } else {
+      document.getElementById('rollBtn').disabled = false;
+    }
+  }, 1800);
+}
+
+function applySpecialCell(sp) {
+  let msg = '';
+  if (sp.type === 'back') {
+    playerPos = Math.max(1, playerPos - 2);
+    msg = ' 🔙 ¡Casilla especial! Retrocedes 2.';
+  } else if (sp.type === 'forward') {
+    playerPos = Math.min(TOTAL_CELLS, playerPos + 3);
+    msg = ' ⚡ ¡Casilla especial! Avanzas +3.';
+  } else if (sp.type === 'fifty') {
+    lifelines.fifty++;
+    msg = ' 💡 ¡Ganaste un comodín 50:50!';
+  }
+  return msg;
+}
+
+function endGame() {
+  gameActive = false;
+  stopStopwatch();
+  document.getElementById('rollBtn').disabled = true;
+  document.getElementById('finalGrade').textContent = currentGrade();
+  document.getElementById('resCorrect').textContent = correctAnswers;
+  document.getElementById('resWrong').textContent = wrongAnswers;
+  if (gameMode === 'time') {
+    document.getElementById('resThirdVal').textContent = formatTime(elapsedSeconds);
+    document.getElementById('resThirdLbl').textContent = 'Tiempo usado';
+  } else {
+    document.getElementById('resThirdVal').textContent = turnCount;
+    document.getElementById('resThirdLbl').textContent = 'Turnos totales';
+  }
+  playSound('win');
+  document.getElementById('results').style.display = 'flex';
+}
+
+function restartGame() {
+  playerPos = 1;
+  turnCount = 0;
+  correctAnswers = 0;
+  wrongAnswers = 0;
+  currentDice = 1;
+  pendingAdvance = 0;
+  gameActive = false;
+  gameMode = null;
+  elapsedSeconds = 0;
+  stopStopwatch();
+  lifelines = { fifty: 1, swap: 1, time: 1 };
+  currentQuestion = null;
+  stopQuestionTimer();
+  questionPool = shuffleArray([...questions]);
+  poolIndex = 0;
+
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('turnCount').textContent = '0';
+  document.getElementById('timeDisplay').textContent = '0:00';
+  document.getElementById('rollBtn').disabled = true;
+  document.getElementById('timeRow').style.display = 'none';
+  document.getElementById('gradeLabel').textContent = 'Calificación esperada';
+  setDiceFace(1);
+  document.getElementById('diceLabel').textContent = 'Tira el dado';
+  updateBoard();
+
+  document.querySelectorAll('.mode-option').forEach(o => o.classList.remove('selected'));
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('welcome').style.display = 'flex';
+}
+
+function selectMode(mode) {
+  gameMode = mode;
+  document.querySelectorAll('.mode-option').forEach(o => o.classList.toggle('selected', o.dataset.mode === mode));
+  document.getElementById('startBtn').disabled = false;
+  document.getElementById('gradeLabel').textContent = mode === 'time' ? 'Calificación actual' : 'Calificación esperada';
+  document.getElementById('timeRow').style.display = mode === 'time' ? 'flex' : 'none';
+  updateExpectedGrade();
+}
+
+function startGame() {
+  if (!gameMode) return;
+  document.getElementById('welcome').style.display = 'none';
+  gameActive = true;
+  document.getElementById('rollBtn').disabled = false;
+  if (gameMode === 'time') startStopwatch();
+  if (!musicPlaying) startMusic();
+}
+
+function startStopwatch() {
+  stopStopwatch();
+  elapsedSeconds = 0;
+  updateTimeDisplay();
+  stopwatchInterval = setInterval(() => {
+    elapsedSeconds++;
+    updateTimeDisplay();
+    updateExpectedGrade();
+  }, 1000);
+}
+
+function stopStopwatch() {
+  if (stopwatchInterval) { clearInterval(stopwatchInterval); stopwatchInterval = null; }
+}
+
+function updateTimeDisplay() {
+  document.getElementById('timeDisplay').textContent = formatTime(elapsedSeconds);
+}
+
+function toggleMusic() {
+  if (musicPlaying) { stopMusic(); }
+  else { startMusic(); }
+}
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function tone(freq, start, dur, type, vol) {
+  try {
+    const ctx = ensureAudio();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, ctx.currentTime + start);
+    g.gain.linearRampToValueAtTime(vol || 0.15, ctx.currentTime + start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(ctx.currentTime + start);
+    osc.stop(ctx.currentTime + start + dur + 0.05);
+  } catch (e) {}
+}
+
+function playSound(name) {
+  try {
+    if (name === 'correct') { tone(523.25, 0, 0.15); tone(659.25, 0.12, 0.2); }
+    else if (name === 'wrong') { tone(220, 0, 0.3, 'sawtooth'); }
+    else if (name === 'special') { tone(880, 0, 0.12); tone(1174.66, 0.1, 0.18); }
+    else if (name === 'win') { [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => tone(f, i * 0.15, 0.25)); }
+  } catch (e) {}
+}
+
+function startMusic() {
+  if (musicPlaying) return;
+  try {
+    ensureAudio();
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = 0.08;
+    musicGain.connect(audioCtx.destination);
+
+    const melody = [
+      { f: 261.63, t: 0, d: 1.8 }, { f: 329.63, t: 2, d: 1.8 },
+      { f: 349.23, t: 4, d: 1.8 }, { f: 261.63, t: 6, d: 1.8 },
+      { f: 293.66, t: 8, d: 1.8 }, { f: 349.23, t: 10, d: 1.8 },
+      { f: 392.00, t: 12, d: 1.8 }, { f: 293.66, t: 14, d: 1.8 },
+    ];
+    const totalDuration = 16;
+
+    function playNote(freq, startOffset) {
+      const osc = audioCtx.createOscillator();
+      const noteGain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      noteGain.gain.setValueAtTime(0, audioCtx.currentTime + startOffset);
+      noteGain.gain.linearRampToValueAtTime(0.06, audioCtx.currentTime + startOffset + 0.3);
+      noteGain.gain.linearRampToValueAtTime(0.03, audioCtx.currentTime + startOffset + 1.0);
+      noteGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + startOffset + 1.8);
+      osc.connect(noteGain);
+      noteGain.connect(musicGain);
+      osc.start(audioCtx.currentTime + startOffset);
+      osc.stop(audioCtx.currentTime + startOffset + 2.0);
+      musicNodes.push(osc, noteGain);
+    }
+
+    function playPattern() {
+      musicNodes.forEach(n => { try { n.stop(); } catch(e) {} });
+      musicNodes = [];
+      melody.forEach(n => playNote(n.f, n.t));
+    }
+
+    playPattern();
+    musicInterval = setInterval(playPattern, totalDuration * 1000);
+    musicPlaying = true;
+    document.getElementById('musicToggle').classList.remove('muted');
+    document.getElementById('musicToggle').innerHTML = '🎵 Música';
+  } catch (e) {
+    console.log('Audio no disponible');
+    musicPlaying = false;
+  }
+}
+
+function stopMusic() {
+  if (musicInterval) { clearInterval(musicInterval); musicInterval = null; }
+  musicNodes.forEach(n => { try { n.stop(); } catch(e) {} });
+  musicNodes = [];
+  musicPlaying = false;
+  document.getElementById('musicToggle').classList.add('muted');
+  document.getElementById('musicToggle').innerHTML = '🔇 Silenciado';
+}
+
+buildBoard();
+setDiceFace(1);
+document.getElementById('rollBtn').disabled = true;
+document.getElementById('turnCount').textContent = '0';
+document.getElementById('posDisplay').textContent = '1 / 30';
+document.getElementById('startBtn').disabled = true;
+</script>
+
+</body>
+</html>
